@@ -6,12 +6,12 @@ import selectors
 from dotenv import load_dotenv
 from litellm import acompletion
 
-from embeddings import embed
-from loader import load_documents
-from database import create_conversation, get_messages, save_message
-from db import async_session
-from orm import Message, Roles
-from prompts import SYSTEM_PROMPT
+from app.ai.embeddings import embed
+from app.rag.loader import load_documents
+from app.database.repository import create_conversation, get_messages, save_message
+from app.database.db import async_session
+from app.database.models import Message, Roles
+from app.prompts.prompts import SYSTEM_PROMPT
 
 load_dotenv()
 

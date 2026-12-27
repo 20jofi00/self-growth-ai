@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from orm import Base
+from app.database.models import Base
 
 load_dotenv()
 

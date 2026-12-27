@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
-from db import async_session
-from orm import Conversation, Message, Roles
+from app.database.db import async_session
+from app.database.models import Conversation, Message, Roles
 
 
 async def create_conversation() -> int:

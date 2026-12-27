@@ -51,7 +51,7 @@ The commands below use PowerShell on Windows. The current application entry poin
 6. Start the assistant:
 
    ```powershell
-   uv run python main.py
+   uv run python -m app.main
    ```
 
    Ask questions in the terminal; type `exit` to quit.
