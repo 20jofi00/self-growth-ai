@@ -1,9 +1,16 @@
 services:
-  db:
-    image: postgres:17
+  vector_db:
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "127.0.0.1:5555:5432"
+      - "127.0.0.1:5556:5432"
+    volumes:
+      - vector_data:/var/lib/postgresql/data
+
+volumes:
+  vector_data:
+    external: true
+    name: ${VECTOR_DB_VOLUME}
