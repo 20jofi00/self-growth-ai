@@ -35,3 +35,25 @@ async def get_messages(conversation_id: int) -> list[Message]:
             .order_by(Message.id)
         )
         return list(data.scalars().all())
+
+
+async def save_exchange(
+    conversation_id: int,
+    question: str,
+    answer: str,
+) -> None:
+    async with async_session.begin() as session:
+        session.add_all(
+            [
+                Message(
+                    conversation_id=conversation_id,
+                    role=Roles.USER,
+                    content=question,
+                ),
+                Message(
+                    conversation_id=conversation_id,
+                    role=Roles.ASSISTANT,
+                    content=answer,
+                ),
+            ]
+        )
