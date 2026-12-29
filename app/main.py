@@ -1,15 +1,14 @@
 import asyncio
 import selectors
-from litellm import acompletion
-from app.config import settings
-from app.database.repository import create_conversation, get_messages, save_exchange
-from app.rag.search import rag_data
+from litellm.exceptions import ServiceUnavailableError
+from app.ai.chat import chat
+from app.agent.agent import build_agent
+from app.database.repository import create_conversation, get_messages
 from app.rag.vector_store import create_vector_store
-from app.prompts.prompts import SYSTEM_PROMPT
 
 async def main():
     conversation_id = await create_conversation()
-    store = await create_vector_store()
+    agent = build_agent(await create_vector_store())
     while True:
         try:
             question = input("Your question: ")
@@ -17,12 +16,13 @@ async def main():
             break
         if question == "exit":
             break
-        docs = await rag_data(store, question)
-        history = [{"role": m.role.value, "content": m.content} for m in await get_messages(conversation_id)]
-        result = await acompletion(model=settings.model, messages=[{"role": "system", "content": SYSTEM_PROMPT}, *history, {"role": "user", "content": f"Context: {docs}\nQuestion: {question}"}])
-        answer = result.choices[0].message.content
-        await save_exchange(conversation_id, question, answer)
-        print(answer)
+        messages = await get_messages(conversation_id)
+        history = [{"role": m.role.value, "content": m.content} for m in messages]
+        try:
+            response = await chat(agent, history, question, conversation_id)
+            print(response)
+        except ServiceUnavailableError:
+            print("The AI service is temporarily unavailable. Please try again.")
 
 if __name__ == "__main__":
     asyncio.run(main(), loop_factory=lambda: asyncio.SelectorEventLoop(selectors.SelectSelector()))
