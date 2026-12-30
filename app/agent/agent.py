@@ -3,6 +3,7 @@ from langchain_core.vectorstores import VectorStore
 from langchain_litellm import ChatLiteLLM
 
 from app.agent.tools import (
+    convert_keyboard_layout,
     create_search_tool,
     get_personal_overview,
 )
@@ -21,6 +22,7 @@ def build_agent(
         tools=[
             create_search_tool(vector_store),
             get_personal_overview,
+            convert_keyboard_layout,
         ],
         system_prompt=f"{SYSTEM_PROMPT}\n\n{AGENT_PROMPT}",
     )

@@ -19,7 +19,7 @@ async def main():
         messages = await get_messages(conversation_id)
         history = [{"role": m.role.value, "content": m.content} for m in messages]
         try:
-            response = await chat(agent, history, question, conversation_id)
+            response, _ = await chat(agent, history, question, conversation_id)
             print(response)
         except ServiceUnavailableError:
             print("The AI service is temporarily unavailable. Please try again.")

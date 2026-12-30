@@ -1,3 +1,5 @@
+from typing import Literal
+
 from langchain.tools import tool
 from langchain_core.vectorstores import VectorStore
 
@@ -50,3 +52,31 @@ async def get_personal_overview() -> str:
     return "\n\n".join(parts)
 
 
+@tool
+def convert_keyboard_layout(
+    text: str,
+    direction: Literal["uk_to_en", "en_to_uk"],
+) -> str:
+    """Convert text between Ukrainian and English keyboard layouts.
+
+    Use uk_to_en for English text typed using a Ukrainian layout.
+    Use en_to_uk for Ukrainian text typed using an English layout.
+    This converts key positions, not the meaning of the text.
+    """
+    ukrainian = "йцукенгшщзхї" "фівапролджє" "ячсмитьбю"
+
+    english = "qwertyuiop[]" "asdfghjkl;'" "zxcvbnm,."
+
+    if direction == "uk_to_en":
+        source = ukrainian
+        target = english
+    else:
+        source = english
+        target = ukrainian
+
+    translation = str.maketrans(
+        source + source.upper(),
+        target + target.upper(),
+    )
+
+    return text.translate(translation)
