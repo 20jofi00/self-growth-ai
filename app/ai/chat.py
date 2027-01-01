@@ -19,6 +19,7 @@ async def chat(
     )
 
     new_messages = result["messages"][len(history) + 1 :]
+    memory_result = None
 
     layout_calls = {}
     layout_conversions = []
@@ -31,6 +32,11 @@ async def chat(
                 if tool_call["name"] == "convert_keyboard_layout":
                     layout_calls[tool_call["id"]] = tool_call["args"]
 
+        if (
+            isinstance(message, ToolMessage)
+            and message.name == "propose_memory"
+        ):
+            memory_result = message.content
         if (
             isinstance(message, ToolMessage)
             and message.name == "convert_keyboard_layout"
@@ -52,6 +58,12 @@ async def chat(
 
     if not isinstance(content, str):
         raise ValueError("Expected a text response from the agent.")
+
+    if isinstance(memory_result, str):
+        if memory_result.startswith("This fact is already present"):
+            content = "I already have this fact in memory."
+        else:
+            content = memory_result
 
     await save_exchange(conversation_id, question, content)
 
