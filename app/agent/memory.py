@@ -6,6 +6,7 @@ from langchain_core.vectorstores import VectorStore
 from app.agent.memory_compare import compare_memory
 from app.database.vector_repository import get_document_metadata
 from app.rag.memory_writer import read_updatable_memory
+from app.agent.retry import retry_service_call
 
 
 def is_memory_request(text: str) -> bool:
@@ -70,7 +71,10 @@ def create_memory_tool(
             return "The fact is too long. Keep it under 1000 characters."
 
         try:
-            decision = await compare_memory(fact, vector_store)
+            decision = await retry_service_call(
+                operation=lambda: compare_memory(fact, vector_store),
+                stage="Comparing memories",
+            )
         except Exception as exc:
             print(f"Memory check error type: {type(exc).__name__}")
 

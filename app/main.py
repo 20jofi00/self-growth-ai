@@ -11,6 +11,7 @@ from app.agent.memory import PendingMemory
 from app.agent.memory_confirmation import confirm_memory
 from app.agent.memory import create_memory_tool
 from app.agent.memory_extractor import extract_memory
+from app.agent.retry import retry_service_call
 
 
 async def main():
@@ -54,10 +55,13 @@ async def main():
         print("\nChecking for useful memories...", flush=True)
 
         try:
-            candidate = await extract_memory(
-                question=question,
-                history=history,
-                layout_conversions=layout_conversions,
+            candidate = await retry_service_call(
+                operation=lambda: extract_memory(
+                    question=question,
+                    history=history,
+                    layout_conversions=layout_conversions,
+                ),
+                stage="Extracting memory",
             )
             if candidate:
                 pending.allowed = True
