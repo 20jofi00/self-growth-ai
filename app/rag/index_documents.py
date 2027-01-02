@@ -1,6 +1,7 @@
 import asyncio
 import selectors
 import sys
+from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from langchain_core.documents import Document
@@ -13,10 +14,10 @@ from app.ai.embeddings import get_embedding_model
 
 
 async def index_documents() -> None:
-    docs = load_documents("data")
+    if not Path("data").is_dir():
+        raise ValueError("The data/ directory is missing.")
 
-    if not docs:
-        raise ValueError("No Markdown documents found in data/.")
+    docs = load_documents("data")
 
     rows = await get_document_metadata()
 
