@@ -72,11 +72,41 @@ A command-line personal assistant with LangChain tools, retrieval-augmented gene
 
    Type `exit` to quit. When a fact is proposed, only an explicit `yes` approves saving or updating it.
 
+## Memory queue
+
+- `/memory-queue` lists unfinished memory tasks and any conflicts.
+- `/memory-retry` retries failed checks and continues approved or partially
+  indexed tasks. It does not approve a proposed memory.
+- `/memory-confirm <task-id>` reviews a proposed fact; only `yes` approves it.
+- `/memory-dismiss <task-id>` dismisses a conflicting task after confirmation
+  without modifying the memory file. Review the file before proposing a new fact.
+
+Each chat message creates a database task before memory extraction. The task
+stores the original message and recent context. Approval is recorded before
+writing; retries use a stable filename and document ID. If the database is
+unavailable, a new task cannot be recorded and the user is notified.
+
+Queue workers serialize memory writes using a shared PostgreSQL advisory lock.
+New memories are checked again before saving to avoid duplicate queued tasks.
+If a new fact changes an existing memory, the replacement requires confirmation.
+External editors and other programs do not take these locks; do not edit a
+memory file while a task is processing it.
+
 ## Memory and limitations
 
 - `uv run python -m app.rag.check_documents` reports file differences without changing the database. Run `uv run python -m app.rag.index_documents` to synchronize; it also deletes indexed entries for missing files.
 - Each chat run starts a new conversation. Previous messages are stored in PostgreSQL but are not automatically reopened.
 - Embeddings are stored in pgvector and recomputed for new or changed files, or when the configured model changes. Search verifies the configured model; changing dimension requires a compatible table.
 - The agent uses model-based duplicate/extension classification, which can be wrong. It displays changes and requires confirmation. Existing file updates are limited to individually generated `memory_<id>.md` files; other documents are not overwritten.
+- Each extracted candidate is checked by a second model call before comparison. This adds latency and cost and can still miss or incorrectly reject facts. Contradictions found in retrieved documents are treated as uncertain; retrieval can miss relevant documents.
 - Documents, messages, and context sent to models are processed by the selected provider. API use can incur costs.
 - The database uses an external Docker volume. Back it up separately; the private `data/` files are a separate source of truth and must also be backed up.
+
+## Tests
+
+```powershell
+uv run python -m unittest discover -s tests -v
+```
+
+The recovery tests use temporary files and mocked services. They do not test a
+real PostgreSQL connection or live model provider.
