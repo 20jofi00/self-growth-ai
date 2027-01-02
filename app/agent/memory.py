@@ -90,7 +90,7 @@ def create_memory_tool(
                 "Do not ask to save it again."
             )
 
-        if decision.verdict == "extension":
+        if decision.verdict in {"extension", "update"}:
             source = decision.source
             update = (decision.proposed_update or "").strip()
             update = update.removeprefix("# Personal fact").strip()
@@ -120,6 +120,7 @@ def create_memory_tool(
             )
 
         if decision.verdict == "uncertain":
+            print(f"Memory comparison reason: {decision.reason}")
             return (
                 "It is unclear whether this fact is already stored. "
                 "Nothing was proposed or saved."
