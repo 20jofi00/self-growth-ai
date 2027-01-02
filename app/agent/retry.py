@@ -2,9 +2,22 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
-from litellm.exceptions import ServiceUnavailableError
+from litellm.exceptions import (
+    APIConnectionError,
+    RateLimitError,
+    ServiceUnavailableError,
+    Timeout,
+)
 
 T = TypeVar("T")
+
+RETRY_ERRORS = (
+    APIConnectionError,
+    RateLimitError,
+    ServiceUnavailableError,
+    Timeout,
+    TimeoutError,
+)
 
 
 async def retry_service_call(
@@ -12,23 +25,18 @@ async def retry_service_call(
     stage: str,
     attempts: int = 3,
 ) -> T:
+    if attempts < 1:
+        raise ValueError("Attempts must be positive.")
+
     for attempt in range(1, attempts + 1):
         try:
-            return await operation()
-
-        except ServiceUnavailableError:
+            return await asyncio.wait_for(operation(), timeout=60)
+        except RETRY_ERRORS:
             if attempt == attempts:
-                print(f"{stage}: all {attempts} attempts failed.")
                 raise
 
-            delay = attempt * 2
-
-            print(
-                f"{stage}: service temporarily unavailable. "
-                f"Attempt {attempt}/{attempts}; "
-                f"retrying in {delay} seconds."
-            )
-
+            delay = 2 ** attempt
+            print(f"{stage}: retrying in {delay} seconds.")
             await asyncio.sleep(delay)
 
     raise RuntimeError("Retry loop ended unexpectedly.")

@@ -1,5 +1,6 @@
 from langchain_core.messages import AIMessage, ToolMessage
 
+from app.agent.retry import retry_service_call
 from app.database.repository import save_exchange
 
 
@@ -9,13 +10,16 @@ async def chat(
     question: str,
     conversation_id: int,
 ) -> tuple[str, list[dict[str, str]]]:
-    result = await agent.ainvoke(
-        {
-            "messages": [
-                *history,
-                {"role": "user", "content": question},
-            ],
-        }
+    result = await retry_service_call(
+        operation=lambda: agent.ainvoke(
+            {
+                "messages": [
+                    *history,
+                    {"role": "user", "content": question},
+                ],
+            }
+        ),
+        stage="Generating answer",
     )
 
     new_messages = result["messages"][len(history) + 1 :]
